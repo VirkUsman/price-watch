@@ -1,0 +1,23 @@
+{
+  "name": "price-watch-web",
+  "version": "1.0.0",
+  "description": "The Vue admin page for the price watch feature",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsc --project tsconfig.build.json && node --test dist/web/test/*.test.js",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "vue-tsc --noEmit && tsc --project tsconfig.build.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vue-tsc": "^2.1.10"
+  }
+}

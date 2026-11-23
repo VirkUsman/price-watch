@@ -1,0 +1,24 @@
+{
+  "name": "price-watch-app",
+  "version": "1.0.0",
+  "description": "Shared client and formatting for the price watch feature",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "tsc && cp -R test/golden dist/test/golden && node --test dist/test/*.test.js",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc && cp -R test/golden dist/test/golden"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "react": "^18.3.1",
+    "typescript": "^5.7.2"
+  }
+}

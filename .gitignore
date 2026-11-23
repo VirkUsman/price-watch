@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tsbuildinfo
+/server/watchd
+*.test
+*.out
+.env
+.DS_Store

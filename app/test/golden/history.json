@@ -1,0 +1,40 @@
+{
+  "listing_id": "l1",
+  "lowest": {
+    "at": "2026-10-04T00:00:00Z",
+    "price": {
+      "cents": 48000,
+      "currency": "EUR"
+    }
+  },
+  "points": [
+    {
+      "at": "2026-10-01T00:00:00Z",
+      "price": {
+        "cents": 52000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "at": "2026-10-02T00:00:00Z",
+      "price": {
+        "cents": 51000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "at": "2026-10-03T00:00:00Z",
+      "price": {
+        "cents": 49000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "at": "2026-10-04T00:00:00Z",
+      "price": {
+        "cents": 48000,
+        "currency": "EUR"
+      }
+    }
+  ]
+}

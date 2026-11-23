@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "comment": "The .vue file is typechecked by vue-tsc and is not part of the Node test build, because node --test runs JavaScript and a single file component is not that.",
+  "include": ["src/**/*.ts", "test/**/*.ts", "../app/src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "../app/src/**/*.tsx", "src/**/*.vue"]
+}

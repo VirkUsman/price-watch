@@ -1,0 +1,87 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: server/go.sum
+
+      - run: go build ./...
+        working-directory: server
+      - run: go vet ./...
+        working-directory: server
+      - name: Formatting
+        working-directory: server
+        run: |
+          u=$(gofmt -l .)
+          if [ -n "$u" ]; then echo "gofmt would change:"; echo "$u"; exit 1; fi
+      - run: go test -race ./...
+        working-directory: server
+
+      # The generated contract and the golden responses are both outputs
+      # of the Go types. A stale one typechecks, which is worse than none,
+      # so regenerate and require no diff.
+      - name: The generated contract is current
+        run: |
+          go run ./cmd/contract > ../app/src/contract.ts
+          cd ..
+          if ! git diff --quiet -- app/src/contract.ts; then
+            echo "app/src/contract.ts is out of date:"
+            git --no-pager diff -- app/src/contract.ts
+            exit 1
+          fi
+        working-directory: server
+
+      - name: The golden responses are current
+        run: |
+          UPDATE_GOLDEN=1 go test ./internal/watch/ -run TestWriteGolden
+          cd ..
+          if ! git diff --quiet -- app/test/golden; then
+            echo "the golden responses have changed shape:"
+            git --no-pager diff -- app/test/golden
+            exit 1
+          fi
+        working-directory: server
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run typecheck
+        working-directory: app
+      - run: npm test
+        working-directory: app
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # vue-tsc, so the single file component is really typechecked,
+      # template included, rather than only the script block.
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm test
+        working-directory: web
