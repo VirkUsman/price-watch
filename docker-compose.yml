@@ -1,0 +1,6 @@
+# The Go server with seeded listings l1, l2 (400 point history) and l3.
+#   curl -H 'X-Person-Id: me' -d '{"listing_id":"l1"}' localhost:8080/v1/watches
+services:
+  server:
+    build: ./server
+    ports: ["127.0.0.1:8080:8080"]

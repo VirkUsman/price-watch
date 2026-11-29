@@ -11,6 +11,7 @@ Watch a listing, and be told when the price falls far enough to matter.
 ```
 server/internal/watch/     the feature, and the contract generator
 server/cmd/contract/       go run ./cmd/contract > app/src/contract.ts
+server/cmd/pricewatchd/    the API as a process, seeded, for the clients to talk to
 app/src/contract.ts        generated. Do not edit
 app/src/format.ts          formatting both front ends share
 app/src/screen-state.ts    what the screen does, with no framework in it
@@ -19,7 +20,7 @@ web/src/useWatches.ts      the same, as a Vue composable
 web/src/WatchTable.vue
 ```
 
-74 tests: 34 in Go, 30 in the app package, 10 in the web one.
+84 tests: 39 in Go, 35 in the app package, 10 in the web one.
 
 ## The contract is generated, and the generator is tested
 
@@ -117,13 +118,63 @@ updates nothing on screen.
 
 ## Build and test
 
-    cd server && go test ./...
-    cd app    && npm test
-    cd web    && npm test && npx vue-tsc --noEmit
+    cd server && go test -race ./...
+    cd app    && npm ci && npm test
+    cd web    && npm ci && npm test && npx vue-tsc --noEmit
 
     # after changing any Go type
     cd server && go run ./cmd/contract > ../app/src/contract.ts
     UPDATE_GOLDEN=1 go test ./internal/watch/
+
+    # the API on a port, in Docker
+    docker compose up --build
+
+Beyond the unit tests, three things run the real pieces against each other:
+
+- `server/internal/watch/http_test.go` puts the handler on a real socket
+  and has 50 people each create 20 watches concurrently under `-race`,
+  checking nobody is shown anyone else's row, plus unknown fields and a
+  128 KiB body being refused.
+- `app/test/live.test.ts` builds `pricewatchd`, starts it on a free port and
+  runs the TypeScript `WatchApi` against it: create, list, remove, a second
+  remove of the same id, two people kept apart, the server's error codes,
+  and a history that still holds the lowest price. It needs Go and is
+  skipped, not failed, on a machine with only Node.
+- `server/internal/watch/property_test.go` runs `Sparkline` over 3,000
+  random histories and `Evaluate` over 20,000 random prices against an
+  independent restatement of the rule.
+
+### A bug the property test found
+
+`Sparkline(history, n)` promised at most `n` points and returned three for
+`n` of 1 or 2, because it always kept the first, the last and the lowest.
+The handler asks for 30 so nothing shipped wrong, but the function was
+wrong. Now `n` of 1 is the lowest alone and `n` of 2 is the lowest plus the
+latest price (or the earliest if the lowest is the latest): the lowest
+price is the one point the customer is looking for, so it is the one that
+wins when there is no room.
+
+## Measured
+
+Apple M1 Max (10 cores), Go 1.27, Node 24, `go test -run '^$' -bench .
+-benchtime 2s ./internal/watch` from `server/`, one run.
+
+| Benchmark | Result |
+|---|---|
+| `Evaluate` | 7.8 ns, 0 allocations |
+| `Sparkline` of 400 points to 30 | 94 us |
+| `Sparkline` of 10,000 points to 30 | 4.97 ms |
+| `Sparkline` of 100,000 points to 30 | 80.1 ms |
+| `GET /v1/listings/l1/history` over loopback HTTP, 400 points | 75 us (about 13,000 req/s, one client) |
+| `POST /v1/watches`, one client | 63 us |
+| `POST /v1/watches`, parallel | 18 us per request (about 55,000 req/s) |
+
+The sparkline inputs were shuffled, so the time is dominated by sorting;
+a history that arrives in order is cheaper. At 100,000 points the 80 ms
+says the reduction should not run on every request for a long history, and
+this repository does not cache it. The HTTP numbers include the Go client
+and the kernel on the same machine and say nothing about a real network.
+The store is in memory, so none of this includes a database.
 
 ## React Native is not installed, and the screen still compiles
 

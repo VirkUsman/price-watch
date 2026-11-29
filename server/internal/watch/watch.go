@@ -171,14 +171,34 @@ func Sparkline(history []PricePoint, n int) []PricePoint {
 		return h
 	}
 
-	keep := map[int]bool{0: true, len(h) - 1: true}
 	lowest := 0
 	for i, p := range h {
 		if p.Price.Cents < h[lowest].Price.Cents {
 			lowest = i
 		}
 	}
-	keep[lowest] = true
+
+	// Below three points there is no room for the first, the last and the
+	// lowest together. The first version kept all three anyway and returned
+	// three points for n of 1 or 2, which broke the "at most n" promise.
+	// The lowest is the one point the customer is looking for, so it wins:
+	// n of 1 is the lowest alone, and n of 2 is the lowest plus the latest
+	// price (or the earliest, if the lowest is the latest).
+	switch {
+	case n == 1:
+		return []PricePoint{h[lowest]}
+	case n == 2:
+		other := len(h) - 1
+		if lowest == other {
+			other = 0
+		}
+		if other < lowest {
+			return []PricePoint{h[other], h[lowest]}
+		}
+		return []PricePoint{h[lowest], h[other]}
+	}
+
+	keep := map[int]bool{0: true, len(h) - 1: true, lowest: true}
 
 	step := float64(len(h)-1) / float64(n-1)
 	for i := 0; i < n && len(keep) < n; i++ {
