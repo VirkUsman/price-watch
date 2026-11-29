@@ -1,7 +1,5 @@
 # price-watch
 
-_Built with AI assistance._
-
 One feature across three codebases: a Go service, a React Native screen
 and a Vue admin page, with the contract generated from the Go types so the
 three cannot drift.
